@@ -1,0 +1,10 @@
+seed 42 hybrid vs classical: only-classical-correct=22, only-hybrid-correct=12, McNemar exact p=0.121, acc(hybrid)-acc(classical) 95% bootstrap CI [-5.8, +0.3] pp
+seed 43 hybrid vs classical: only-classical-correct=11, only-hybrid-correct=7, McNemar exact p=0.481, acc(hybrid)-acc(classical) 95% bootstrap CI [-3.2, +1.1] pp
+seed 44 hybrid vs classical: only-classical-correct=16, only-hybrid-correct=9, McNemar exact p=0.230, acc(hybrid)-acc(classical) 95% bootstrap CI [-4.2, +0.8] pp
+seed 42 hctrl vs classical: only-classical-correct=13, only-hctrl-correct=6, McNemar exact p=0.167, acc(hctrl)-acc(classical) 95% bootstrap CI [-4.0, +0.5] pp
+seed 43 hctrl vs classical: only-classical-correct=21, only-hctrl-correct=9, McNemar exact p=0.043, acc(hctrl)-acc(classical) 95% bootstrap CI [-6.1, -0.5] pp
+seed 44 hctrl vs classical: only-classical-correct=18, only-hctrl-correct=7, McNemar exact p=0.043, acc(hctrl)-acc(classical) 95% bootstrap CI [-5.6, -0.5] pp
+seed 42 hybrid vs hctrl: only-hctrl-correct=19, only-hybrid-correct=16, McNemar exact p=0.736, acc(hybrid)-acc(hctrl) 95% bootstrap CI [-4.0, +2.1] pp
+seed 43 hybrid vs hctrl: only-hctrl-correct=12, only-hybrid-correct=20, McNemar exact p=0.215, acc(hybrid)-acc(hctrl) 95% bootstrap CI [-0.8, +5.0] pp
+seed 44 hybrid vs hctrl: only-hctrl-correct=13, only-hybrid-correct=17, McNemar exact p=0.585, acc(hybrid)-acc(hctrl) 95% bootstrap CI [-1.6, +4.0] pp
+(9 paired tests; Bonferroni threshold for alpha=0.05 is p<0.0056)

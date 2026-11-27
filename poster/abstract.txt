@@ -1,0 +1,16 @@
+Toward FPGA Acceleration of Hybrid CNN–Quantum Neural Networks: an honest reproduction and a profiling study
+
+Hybrid CNN–quantum neural networks are proposed for medical imaging on edge devices, but their quantum
+layers run as simulations on classical hardware. We reproduce a recent hybrid model (ResNet152 features fed
+to an 8-qubit variational circuit) for breast-cancer classification on the public CBIS-DDSM mammography
+dataset, fixing a patient-level data leak in the original validation split (69% of validation images came
+from patients in the training set). Over three seeds on the official 378-image test set, the hybrid reaches
+70.8 ± 1.5% accuracy versus 72.7 ± 0.8% for a classical ResNet152, far below the ~97% reported originally.
+A size-matched classical replacement for the circuit performs the same (McNemar p = 0.22–0.74), so the
+circuit adds nothing measurable. Profiling with our own GPU state-vector simulator shows that the CNN
+backbone takes 94% of a hybrid training step, while the simulated quantum layer, although only ~50 kFLOP
+per sample, is dominated by per-gate overhead (~17 µs per gate on GPU) and its backpropagation memory grows
+until the 6 GB GPU runs out at 18 qubits. From these measurements we propose (future work, not yet built)
+an FPGA design that fuses the whole circuit into an on-chip pipeline with a 1 KB state vector in block RAM,
+treats CNOTs as address permutations, and uses adjoint differentiation, co-located with a CNN accelerator
+because accelerating the quantum layer alone is Amdahl-limited to a 1.06× speedup.

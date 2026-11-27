@@ -1,0 +1,72 @@
+torch-cuda {'to_device': 0.0, 'pre_net_fwd': 0.045, 'quantum_fwd': 2.038, 'post_net_fwd': 0.011, 'head_bwd': 4.532, 'optimizer_step': 0.085, 'quantum_bwd': 4.31}
+torch-cpu {'to_device': 0.042, 'pre_net_fwd': 0.022, 'quantum_fwd': 2.362, 'post_net_fwd': 0.004, 'head_bwd': 3.333, 'optimizer_step': 0.069, 'quantum_bwd': 3.256}
+pennylane-cpu {'to_device': 0.042, 'pre_net_fwd': 0.022, 'quantum_fwd': 6.91, 'post_net_fwd': 0.004, 'head_bwd': 7.02, 'optimizer_step': 0.07, 'quantum_bwd': 6.875}
+pennylane-cuda {'to_device': 0.0, 'pre_net_fwd': 0.054, 'quantum_fwd': 8.404, 'post_net_fwd': 0.012, 'head_bwd': 11.296, 'optimizer_step': 0.083, 'quantum_bwd': 11.339}
+qubits torch-cuda 2 6 fwd 0.51 bwd 1.02 ms mem 8.1MB
+qubits torch-cuda 4 6 fwd 1.05 bwd 2.08 ms mem 8.2MB
+qubits torch-cuda 6 6 fwd 1.59 bwd 3.23 ms mem 8.5MB
+qubits torch-cuda 8 6 fwd 2.07 bwd 4.41 ms mem 9.9MB
+qubits torch-cuda 10 6 fwd 2.64 bwd 6.52 ms mem 17.1MB
+qubits torch-cuda 12 6 fwd 6.64 bwd 17.14 ms mem 51.1MB
+qubits torch-cuda 14 6 fwd 26.98 bwd 64.15 ms mem 209.4MB
+qubits torch-cuda 16 6 fwd 115.43 bwd 287.65 ms mem 936.8MB
+OOM torch-cuda n=18 d=6
+qubits torch-cpu 2 6 fwd 0.25 bwd 0.46 ms mem nanMB
+qubits torch-cpu 4 6 fwd 0.60 bwd 1.01 ms mem nanMB
+qubits torch-cpu 6 6 fwd 1.17 bwd 1.80 ms mem nanMB
+qubits torch-cpu 8 6 fwd 2.43 bwd 3.30 ms mem nanMB
+qubits torch-cpu 10 6 fwd 7.25 bwd 8.71 ms mem nanMB
+qubits torch-cpu 12 6 fwd 29.91 bwd 23.35 ms mem nanMB
+qubits torch-cpu 14 6 fwd 84.37 bwd 74.90 ms mem nanMB
+qubits torch-cpu 16 6 fwd 505.44 bwd 428.20 ms mem nanMB
+qubits pennylane-cpu 2 6 fwd 1.49 bwd 0.95 ms mem nanMB
+qubits pennylane-cpu 4 6 fwd 2.84 bwd 2.02 ms mem nanMB
+qubits pennylane-cpu 6 6 fwd 4.48 bwd 3.59 ms mem nanMB
+qubits pennylane-cpu 8 6 fwd 7.30 bwd 6.96 ms mem nanMB
+qubits pennylane-cpu 10 6 fwd 17.69 bwd 20.98 ms mem nanMB
+qubits pennylane-cpu 12 6 fwd 117.25 bwd 50.02 ms mem nanMB
+qubits pennylane-cpu 14 6 fwd 178.38 bwd 405.22 ms mem nanMB
+qubits pennylane-cuda 2 6 fwd 2.18 bwd 2.63 ms mem 8.2MB
+qubits pennylane-cuda 4 6 fwd 4.17 bwd 5.36 ms mem 8.4MB
+qubits pennylane-cuda 6 6 fwd 6.39 bwd 8.17 ms mem 9.6MB
+qubits pennylane-cuda 8 6 fwd 8.50 bwd 10.94 ms mem 15.3MB
+qubits pennylane-cuda 10 6 fwd 10.63 bwd 15.37 ms mem 43.6MB
+qubits pennylane-cuda 12 6 fwd 20.59 bwd 52.80 ms mem 177.4MB
+qubits pennylane-cuda 14 6 fwd 78.24 bwd 198.59 ms mem 820.5MB
+depth torch-cuda 8 1 fwd 0.79 bwd 1.49 ms mem 8.7MB
+depth torch-cuda 8 2 fwd 1.03 bwd 2.03 ms mem 8.9MB
+depth torch-cuda 8 3 fwd 1.28 bwd 2.57 ms mem 9.2MB
+depth torch-cuda 8 4 fwd 1.52 bwd 3.22 ms mem 9.4MB
+depth torch-cuda 8 6 fwd 2.00 bwd 4.30 ms mem 9.9MB
+depth torch-cuda 8 8 fwd 2.48 bwd 5.32 ms mem 10.4MB
+depth torch-cuda 8 12 fwd 3.45 bwd 7.87 ms mem 11.4MB
+depth torch-cuda 8 16 fwd 4.41 bwd 9.72 ms mem 12.5MB
+depth torch-cuda 8 24 fwd 6.36 bwd 13.93 ms mem 14.5MB
+depth torch-cpu 8 1 fwd 0.82 bwd 1.05 ms mem nanMB
+depth torch-cpu 8 2 fwd 1.14 bwd 1.50 ms mem nanMB
+depth torch-cpu 8 3 fwd 1.48 bwd 2.02 ms mem nanMB
+depth torch-cpu 8 4 fwd 1.89 bwd 2.41 ms mem nanMB
+depth torch-cpu 8 6 fwd 2.42 bwd 3.28 ms mem nanMB
+depth torch-cpu 8 8 fwd 3.02 bwd 4.18 ms mem nanMB
+depth torch-cpu 8 12 fwd 4.42 bwd 6.03 ms mem nanMB
+depth torch-cpu 8 16 fwd 5.58 bwd 7.84 ms mem nanMB
+depth torch-cpu 8 24 fwd 8.12 bwd 11.50 ms mem nanMB
+depth pennylane-cpu 8 1 fwd 2.97 bwd 2.27 ms mem nanMB
+depth pennylane-cpu 8 2 fwd 4.27 bwd 3.26 ms mem nanMB
+depth pennylane-cpu 8 3 fwd 5.09 bwd 4.06 ms mem nanMB
+depth pennylane-cpu 8 4 fwd 5.40 bwd 4.95 ms mem nanMB
+depth pennylane-cpu 8 6 fwd 7.24 bwd 6.85 ms mem nanMB
+depth pennylane-cpu 8 8 fwd 9.10 bwd 8.84 ms mem nanMB
+depth pennylane-cpu 8 12 fwd 12.94 bwd 12.94 ms mem nanMB
+depth pennylane-cpu 8 16 fwd 17.05 bwd 17.55 ms mem nanMB
+depth pennylane-cpu 8 24 fwd 25.03 bwd 26.39 ms mem nanMB
+depth pennylane-cuda 8 1 fwd 3.74 bwd 3.53 ms mem 10.2MB
+depth pennylane-cuda 8 2 fwd 4.70 bwd 5.01 ms mem 11.3MB
+depth pennylane-cuda 8 3 fwd 5.65 bwd 6.50 ms mem 12.3MB
+depth pennylane-cuda 8 4 fwd 6.62 bwd 8.00 ms mem 13.3MB
+depth pennylane-cuda 8 6 fwd 8.55 bwd 10.94 ms mem 15.3MB
+depth pennylane-cuda 8 8 fwd 10.43 bwd 13.98 ms mem 17.4MB
+depth pennylane-cuda 8 12 fwd 14.11 bwd 19.94 ms mem 21.5MB
+depth pennylane-cuda 8 16 fwd 17.85 bwd 26.02 ms mem 25.5MB
+depth pennylane-cuda 8 24 fwd 25.10 bwd 38.18 ms mem 33.7MB
+wrote results/profile_3050

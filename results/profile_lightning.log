@@ -1,0 +1,35 @@
+lightning-cpu {'to_device': 0.043, 'pre_net_fwd': 0.02, 'quantum_fwd': 54.389, 'post_net_fwd': 0.004, 'head_bwd': 4.189, 'optimizer_step': 0.069, 'quantum_bwd': 4.152}
+lightning-gpu {'to_device': 0.044, 'pre_net_fwd': 0.031, 'quantum_fwd': 595.253, 'post_net_fwd': 0.006, 'head_bwd': 4.747, 'optimizer_step': 0.069, 'quantum_bwd': 4.527}
+qubits lightning-cpu 2 6 fwd 13.99 bwd 1.33 ms mem nanMB
+qubits lightning-cpu 4 6 fwd 27.31 bwd 2.22 ms mem nanMB
+qubits lightning-cpu 6 6 fwd 40.47 bwd 3.64 ms mem nanMB
+qubits lightning-cpu 8 6 fwd 55.01 bwd 4.13 ms mem nanMB
+qubits lightning-cpu 10 6 fwd 72.14 bwd 5.14 ms mem nanMB
+qubits lightning-cpu 12 6 fwd 107.20 bwd 6.32 ms mem nanMB
+qubits lightning-cpu 14 6 fwd 203.47 bwd 7.82 ms mem nanMB
+qubits lightning-gpu 2 6 fwd 153.30 bwd 1.33 ms mem nanMB
+qubits lightning-gpu 4 6 fwd 255.60 bwd 2.31 ms mem nanMB
+qubits lightning-gpu 6 6 fwd 403.84 bwd 3.42 ms mem nanMB
+qubits lightning-gpu 8 6 fwd 599.66 bwd 4.68 ms mem nanMB
+qubits lightning-gpu 10 6 fwd 845.86 bwd 5.70 ms mem nanMB
+qubits lightning-gpu 12 6 fwd 1162.99 bwd 6.96 ms mem nanMB
+qubits lightning-gpu 14 6 fwd 2038.69 bwd 8.33 ms mem nanMB
+depth lightning-cpu 8 1 fwd 21.32 bwd 2.27 ms mem nanMB
+depth lightning-cpu 8 2 fwd 28.27 bwd 2.64 ms mem nanMB
+depth lightning-cpu 8 3 fwd 34.62 bwd 3.00 ms mem nanMB
+depth lightning-cpu 8 4 fwd 41.24 bwd 3.38 ms mem nanMB
+depth lightning-cpu 8 6 fwd 54.56 bwd 4.13 ms mem nanMB
+depth lightning-cpu 8 8 fwd 68.31 bwd 4.87 ms mem nanMB
+depth lightning-cpu 8 12 fwd 94.62 bwd 6.36 ms mem nanMB
+depth lightning-cpu 8 16 fwd 120.93 bwd 7.88 ms mem nanMB
+depth lightning-cpu 8 24 fwd 175.45 bwd 11.26 ms mem nanMB
+depth lightning-gpu 8 1 fwd 273.26 bwd 2.40 ms mem nanMB
+depth lightning-gpu 8 2 fwd 338.80 bwd 2.79 ms mem nanMB
+depth lightning-gpu 8 3 fwd 404.14 bwd 3.28 ms mem nanMB
+depth lightning-gpu 8 4 fwd 467.97 bwd 3.67 ms mem nanMB
+depth lightning-gpu 8 6 fwd 598.69 bwd 4.59 ms mem nanMB
+depth lightning-gpu 8 8 fwd 727.59 bwd 5.49 ms mem nanMB
+depth lightning-gpu 8 12 fwd 984.53 bwd 6.99 ms mem nanMB
+depth lightning-gpu 8 16 fwd 1244.10 bwd 8.85 ms mem nanMB
+depth lightning-gpu 8 24 fwd 1758.36 bwd 12.19 ms mem nanMB
+wrote results/profile_3050_lightning

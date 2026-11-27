@@ -1,0 +1,56 @@
+{
+ "args": {
+  "model": "hybrid",
+  "middle": "torch",
+  "backbone": "runs/classical_s42/best.pth",
+  "n_qubits": 8,
+  "q_depth": 6,
+  "epochs": 60,
+  "patience": 0,
+  "batch": 32,
+  "lr_backbone": 1e-05,
+  "lr_head": null,
+  "seed": 42,
+  "split_seed": 42,
+  "workers": 6,
+  "no_amp": false,
+  "limit": 0,
+  "data": "./data",
+  "out": "runs/hybrid_s42"
+ },
+ "sizes": {
+  "train": 1054,
+  "val": 264,
+  "test": 378
+ },
+ "patients": {
+  "train": 556,
+  "val": 135,
+  "test": 201
+ },
+ "trainable_params": 16458,
+ "device": "NVIDIA GeForce RTX 3050",
+ "torch": "2.15.0+cu132",
+ "best_epoch": 8,
+ "best_val_loss": 0.5538212097052372,
+ "train_sec": 898.1588308811188,
+ "epochs_run": 60,
+ "test": {
+  "acc": 69.57671957671958,
+  "balanced_acc": 69.41867656153372,
+  "auc_malignant": 0.7666755013693789,
+  "recall_malignant": 68.70748299319727,
+  "recall_benign": 70.12987012987013,
+  "confusion": [
+   [
+    101,
+    46
+   ],
+   [
+    69,
+    162
+   ]
+  ],
+  "loss": 0.5898797076845926
+ }
+}

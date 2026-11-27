@@ -1,117 +1,176 @@
-# Hybrid Classical-Quantum Neural Network for Breast Cancer Classification
+# Hybrid CNN–Quantum Neural Network for Breast Cancer Classification: an honest reproduction + profiling
 
-This repository contains a full pipeline to reproduce, test, and critique the methodology proposed in the IEEE paper: *"A Novel Hybrid CNN-Quantum Neural Network Framework with Quantum Acceleration and Error Correction for High-Precision Breast Cancer Classification on AI Edge Devices."*
+This repository reproduces the method of the AIIoT 2025 paper *"A Novel Hybrid CNN-Quantum Neural Network
+Framework with Quantum Acceleration and Error Correction for High-Precision Breast Cancer Classification on
+AI Edge Devices"* on a public dataset, compares it with a classical baseline **and a size-matched classical
+control**, and profiles where training time and memory actually go — as groundwork for FPGA acceleration of
+hybrid CNN–QNN models.
 
-While the repository successfully implements the mathematical architecture described by the authors using **PyTorch** and **PennyLane**, our replication study uncovered severe inconsistencies and impossible claims in the original publication.
+**TL;DR**
 
-## 📊 Dataset Used (CBIS-DDSM)
+* On CBIS-DDSM (mass ROI crops) the hybrid model reaches **70.8 ± 1.5 %** test accuracy vs **72.7 ± 0.8 %**
+  for the classical ResNet152 (3 seeds, 378 held-out test images). Far from the ~97 % reported in the
+  original paper.
+* Replacing the 8-qubit circuit by a classical `Linear(8,8)+tanh` layer of the same size gives
+  **70.0 ± 0.6 %**. Hybrid vs. control: McNemar p = 0.74 / 0.22 / 0.59 over the three seeds. **The circuit
+  adds nothing measurable**; the small drop vs. the classical model comes from the 2048 → 8 bottleneck.
+* In a hybrid training step the frozen ResNet152 forward takes **~94 %** of the time; the simulated
+  8-qubit layer (forward + backward) takes **6 %** with our GPU simulator (12 % with PennyLane on CPU;
+  NVIDIA's cuQuantum-based `lightning.gpu` is 90× slower than our simulator at this size).
+* At 8 qubits the simulation is **overhead-bound** (~17 µs per gate on GPU, ~50 kFLOP of real work per
+  sample); simulator memory grows as *gates × 2ⁿ × batch* and runs out on a 6 GB GPU at 18 qubits.
 
-The original paper vaguely references "Open-source RSNA databases." To make this reproduction scientifically rigorous, this repository uses the **CBIS-DDSM (Curated Breast Imaging Subset of DDSM)** dataset (specifically the Mass Training and Test Sets).
+## Dataset
 
-Because full breast mammograms contain massive amounts of empty space, our pipeline specifically isolates and extracts the **cropped Regions of Interest (ROIs)** containing the actual tissue abnormalities.
+[CBIS-DDSM from Kaggle](https://www.kaggle.com/datasets/awsaf49/cbis-ddsm-breast-cancer-image-dataset),
+Mass subset, **cropped ROIs** only. Put `jpeg/` and `csv/` into `./archive/`.
 
-* **Classes:** Benign (1) vs. Malignant (0).
-* **Format:** DICOM paths mapped to high-resolution JPEGs.
+| split | images | patients | malignant | benign |
+|---|---|---|---|---|
+| official train (→ 80/20 train/val, grouped by patient) | 1318 | 691 | 637 | 681 |
+| official test (used once, at the end) | 378 | 201 | 147 | 231 |
 
-> **Note on Data Access:** To run this repository, you must download the [CBIS-DDSM dataset from Kaggle](https://www.kaggle.com/datasets/awsaf49/cbis-ddsm-breast-cancer-image-dataset). Extract the downloaded folder and place the `jpeg/` and `csv/` directories inside an `./archive/` folder in the root of this project.
+Labels: `0 = MALIGNANT`, `1 = BENIGN` (incl. `BENIGN_WITHOUT_CALLBACK`). No patient appears in both
+official splits.
 
-### Example Tissue Crops
-
-Below are examples of the isolated tissue crops the network uses to classify the tumors.
-
-| Benign Tumor (Class 1) | Malignant Tumor (Class 0) |
+| Benign (class 1) | Malignant (class 0) |
 | :---: | :---: |
 | ![Benign](benign_sample.jpg) | ![Malignant](malignant_sample.jpg) |
-| *Smooth, well-defined edges.* | *Irregular, spiked, or lobulated edges.* |
 
----
+## Models
 
-## 🗂️ Repository Structure & Scripts
+* **Classical**: ImageNet ResNet152, `layer3`, `layer4` and head fine-tuned (AdamW, lr 1e-5 backbone /
+  1e-3 head), dropout 0.5 + `Linear(2048, 2)`.
+* **Hybrid** ("dressed" quantum head, quantum transfer learning): the classical model's fine-tuned
+  backbone is **frozen**; head = `Linear(2048,8) → tanh·π/2 → 8-qubit circuit → Linear(8,2)`.
+  Circuit: H on all qubits, RY angle encoding, 6 × [CNOT ladder (even then odd pairs) + trainable RY],
+  ⟨Z⟩ on every qubit. 16,458 trainable parameters.
+* **Control**: identical to the hybrid but the circuit is replaced by `Linear(8,8) + tanh` (bounded like
+  ⟨Z⟩). 16,482 trainable parameters. This isolates what the circuit itself contributes.
 
-The pipeline is entirely modular and designed to be run sequentially from data extraction to final quantum evaluation.
+Shared: same augmentation as the original scripts, class-balanced sampling, 60 epochs, ReduceLROnPlateau,
+best checkpoint = **lowest val loss**, evaluated **once** on the official test set. Seeds 42/43/44; the
+hybrid and control of seed *s* use the backbone of classical seed *s*.
 
-### Phase 1: Data Pipeline
+### Quantum simulator backends (`quantum.py`)
 
-* **`db_preprocess.py` & `db_preprocess_test.py`:** Reads the messy Kaggle CSVs, filters out irrelevant full-breast scans, calculates pixel densities to find the cropped ROIs, and generates clean CSVs for both the train and test splits.
-* **`dataset_gen.py`:** Physically copies the targeted `.jpg` files and organizes them into a strict PyTorch `ImageFolder` directory structure (`./cbis_ddsm/train/...` and `./cbis_ddsm/test/...`).
-* **`data_verify.py`:** A visual sanity check that loads the cleaned dataset and plots the cropped breast cancer images in a grid to ensure labels align before training.
+| `--middle` | what | device |
+|---|---|---|
+| `torch` (default) | our batched state-vector simulator in plain PyTorch, real float32 amplitudes (H, RY, CNOT are real), autograd | GPU or CPU |
+| `pennylane` | the original PennyLane `default.qubit` TorchLayer, pinned to CPU | CPU |
+| `pennylane-gpu` | `default.qubit` on CUDA, made to work by starting from a `StatePrep(|0…0⟩)` that lives on the GPU | GPU |
+| `lightning` | PennyLane `lightning.qubit` (adjoint gradients) | CPU |
+| `lightning-gpu` | PennyLane `lightning.gpu` / NVIDIA cuStateVec (adjoint; `pip install pennylane-lightning-gpu`) | GPU |
+| `classical` | the ablation control above | — |
 
-### Phase 2: Model Training
+`python quantum.py` checks that the torch simulator matches PennyLane (forward and gradients agree to
+~1e-7). Checkpoints are interchangeable between quantum backends.
 
-* **`resnet152.py` (Classical Baseline):** Implements standard Transfer Learning. Loads a pre-trained ResNet152, swaps the final classifier head, and trains it on the medical dataset. Saves `classical_resnet_weights_best.pth`.
-* **`qnn.py` (Hybrid Quantum Network):** Implements Quantum Transfer Learning. Freezes the ResNet152 backbone, strips the final linear layer, and pipes the 2048-dimensional features into a PennyLane Dressed Quantum Neural Network (8-qubits, 6 entangling layers). Saves `hybrid_qnn_weights_best.pth`.
+Note: with PennyLane 0.45, a `default.qubit` TorchLayer moved to CUDA crashes (its initial state is created
+on the CPU), so the original `qnn.py` cannot run its quantum layer on the GPU as written.
 
-### Phase 3: Evaluation & Inference
+## Results (3 seeds, mean ± std, official test set)
 
-* **`perf_comparision.py`:** Parses the training logs (`train_log.csv` and `qnn_train_log.csv`) and plots side-by-side comparisons of the optimization curves.
-* **`classical_inference.py` & `qnn_inference.py`:** Standalone testing scripts that load the trained weights, disable gradient calculation, and evaluate the models against the completely unseen holdout test set (generating Accuracy, Loss, Precision/Recall, and Confusion Matrices).
+| Model | Test acc % | Balanced acc % | AUC (malignant) | Recall malignant % | Recall benign % | Trainable params |
+|---|---|---|---|---|---|---|
+| Classical ResNet152 | **72.7 ± 0.8** | 71.8 ± 1.1 | 0.780 ± 0.012 | 68.0 ± 2.7 | 75.6 ± 0.9 | 55.6 M |
+| Hybrid (8-qubit QNN head) | 70.8 ± 1.5 | 70.2 ± 1.5 | 0.768 ± 0.005 | 67.3 ± 3.0 | 73.0 ± 2.5 | 16,458 |
+| Control (Linear(8,8)+tanh head) | 70.0 ± 0.6 | 70.4 ± 1.0 | 0.780 ± 0.014 | 72.1 ± 4.5 | 68.7 ± 2.9 | 16,482 |
 
----
+Paired tests on the 378 test images (same seed): see [`results/compare/stats.txt`](results/compare/stats.txt).
+None of the 9 comparisons survives a Bonferroni correction (p < 0.0056).
 
-## 📈 Optimization Results (Classical vs. Quantum)
+![Training curves](results/compare/curves.png)
+![Confusion matrices](results/compare/confusion.png)
 
-![Performance Comparison](Figure_1.png)
+What this does **not** support (corrections to the earlier version of this README):
 
-| Model Architecture | Starting Val Accuracy | Peak Val Accuracy |
-| :--- | :--- | :--- |
-| **Classical ResNet152** | 50.37% | **76.51%** |
-| **Hybrid QNN** | 73.48% | **75.38%** |
+* *"Quantum sensitivity to malignant cases."* The earlier single run showed 73 % vs 67 % malignant recall.
+  Over 3 seeds the hybrid's malignant recall (67.3 %) is no higher than the classical model's (68.0 %), and
+  the classical control is highest (72.1 %): this is an operating-point effect of the small head, not a
+  quantum one.
+* *"Accelerated convergence."* The hybrid head peaks at epoch 2–12, but so does the classical control
+  (epoch 2–8): any small head on an already fine-tuned backbone converges fast.
 
-### Key Optimization Observations
+### Data leakage in the original split
 
-1. **Accelerated Convergence:** The Hybrid QNN effectively leverages the pre-trained classical ResNet backbone as a powerful deterministic feature extractor. Because the quantum circuit is fed highly refined spatial features, the hybrid model starts with an exceptionally strong baseline (73.48% validation accuracy at Epoch 0) and reaches its global minimum almost instantly.
-2. **Training Efficiency:** While the classical ResNet requires extensive epoch cycles to slowly optimize its final classification layers, the Hybrid QNN reaches peak performance in a fraction of the optimization steps. This proves a highly compressed 8-qubit quantum layer can match the representational power of a massive classical classifier head.
+The original scripts split train/val by row. With the same seed, **181 of 264 val images (69 %) had their
+patient in the training set**, and 160 lesions had their other mammographic view (CC/MLO) in training —
+hence val accuracy (76.5 %) overstated test accuracy (71.7 %). The new split is grouped by `patient_id`.
 
----
+## Profiling (`profile_hybrid.py`, RTX 3050 6 GB, batch 32, random inputs)
 
-## 🔬 Final Holdout Test & Confusion Matrices
+![Breakdown](results/profile_3050/breakdown.png)
+![Qubit scaling](results/profile_3050/qubits.png)
 
-To test the true generalization of both models, we evaluated them on a strictly isolated holdout test set consisting of **378 entirely unseen images** (147 Malignant, 231 Benign).
+* **Hybrid step**: frozen ResNet152 forward 108 ms (bf16) vs quantum head fwd+bwd 6.7 ms (our GPU sim),
+  5.8 ms (our sim, CPU), 14.1 ms (PennyLane CPU), 19.8 ms (PennyLane GPU). Accelerating only the quantum
+  layer can speed up a training step by at most ~6 % (Amdahl).
+* **Classical fine-tuning step**: 124 ms fwd + 129 ms bwd, 2.3 GB peak with bf16 autocast;
+  237 + 258 ms, 4.4 GB in fp32.
+* **Scaling**: at ≤ 8 qubits time grows with the number of gates, not with 2ⁿ (kernel-launch/framework
+  overhead); the GPU overtakes the CPU from ~10 qubits (16 qubits: 115 ms vs 505 ms forward). Backprop
+  simulation stores a state per gate: 937 MB at 16 qubits, OOM at 18 on 6 GB.
+* **PennyLane Lightning** (adjoint gradients): `lightning.qubit` (CPU) 58.7 ms and `lightning.gpu`
+  (NVIDIA cuStateVec) **600 ms** per batch-32 fwd+bwd at 8 qubits, vs 6.7 ms for our GPU simulator. Lightning
+  devices do not broadcast over the batch, so each of the 32 samples is a separate circuit execution
+  (~19 ms fixed cost each on `lightning.gpu`); they target single large circuits, not small batched ones.
+  `lightning.gpu` is still 22× slower at 14 qubits (2.0 s vs 91 ms).
 
-### Classical ResNet152 (Test Accuracy: 71.69%)
+| quantum head, 8 qubits, batch 32 | fwd + bwd (ms) |
+|---|---|
+| our simulator, CPU | 5.8 |
+| our simulator, GPU | 6.7 |
+| PennyLane `default.qubit`, CPU | 14.1 |
+| PennyLane `default.qubit`, GPU | 19.9 |
+| PennyLane `lightning.qubit`, CPU | 58.7 |
+| PennyLane `lightning.gpu` (cuQuantum) | 600 |
 
-![Classical Confusion Matrix](classical_confusion_matrix.png)
+Raw numbers: `results/profile_3050/*.csv` and `results/profile_3050_lightning/*.csv` (lightning only:
+`python profile_hybrid.py --backends lightning-cpu,lightning-gpu --out results/profile_3050_lightning`),
+environment in `env.txt`.
 
-### Hybrid Quantum Neural Network (Test Accuracy: 69.31%)
+## How to run
 
-![QNN Confusion Matrix](qnn_confusion_matrix.png)
-
-While the classical model achieved a slightly higher raw accuracy (71.69% vs 69.31%), an analysis of the Confusion Matrices reveals an interesting observation in the QNN's decision boundary regarding **Recall (Sensitivity)**.
-
-* **Classical Malignant Recall:** Successfully caught **67%** of actual cancers.
-* **Quantum Malignant Recall:** Successfully caught **73%** of actual cancers.
-
-In medical machine learning, missing a malignant tumor (False Negative) is vastly more dangerous than a False Positive. The Hybrid QNN naturally sacrificed a small amount of precision to become significantly more sensitive to the minority class (Malignant features).
-
-**Conclusion:** Squeezing a 2048-dimensional vector into an 8-qubit variational circuit did not yield 97% accuracies. However, the quantum state space naturally aligned to be far more sensitive to critical cancer features. In a medical context where False Negatives are fatal, this quantum sensitivity shift encourages further investigation.
-
----
-
-## 🚀 How to Run
-
-1. Clone the repository and install dependencies:
-
-   ```bash
-   pip install torch torchvision pandas pennylane matplotlib scikit-learn seaborn
-   ```
-
-2. Run the pipeline sequentially:
-
-```python
-   # 1. Prep the Data
-   python db_preprocess.py
-   python db_preprocess_test.py
-   python dataset_gen.py
-   python data_verify.py
-
-   # 2. Train the Models
-   python resnet152.py
-   python qnn.py
-
-   # 3. Evaluate & Generate Graphs
-   python perf_comparision.py
-   python classical_inference.py
-   python qnn_inference.py
+```bash
+source ~/qnn-env/bin/activate          # Python 3.12; torch, torchvision, pennylane, pandas, scikit-learn, matplotlib, scipy
+python build_index.py                  # archive/ -> data/{train,test}_index.csv
+python quantum.py                      # simulator correctness check vs PennyLane
+nohup ./run_all.sh > runs/run_all.log 2>&1 &   # 3 seeds x {classical, hybrid, control}, ~55 min on an RTX 3050
+python compare.py                      # -> results/compare/
+python profile_hybrid.py --out results/profile_3050   # run with the GPU otherwise idle
 ```
 
-(Note: You can answer y to the prompt in the scripts to run a fast 20-image test mode before committing to the full dataset).
+Single runs:
+
+```bash
+python train.py --model classical --out runs/classical_s42
+python train.py --model hybrid --backbone runs/classical_s42/best.pth --out runs/hybrid_s42
+python train.py --model hybrid --middle classical --backbone runs/classical_s42/best.pth --out runs/hctrl_s42
+```
+
+Useful flags: `--batch 16` (if CUDA OOM), `--epochs`, `--patience`, `--seed`, `--no-amp`, `--limit N` (debug).
+
+## Repository layout
+
+| file | purpose |
+|---|---|
+| `build_index.py` | CBIS-DDSM CSVs → image index with patient ids |
+| `common.py` | dataset, patient-grouped split, ClassicalResNet, DressedHead, HybridModel |
+| `quantum.py` | GPU state-vector simulator + PennyLane backends |
+| `train.py` | training + one-shot test evaluation for all models |
+| `run_all.sh`, `post_train.sh` | full experiment; comparison + profiling after it |
+| `compare.py` | tables, McNemar / bootstrap statistics, figures |
+| `profile_hybrid.py` | forward/backward time + memory profiling |
+| `results/` | comparison and profiling outputs |
+| `runs/` | per-run logs, `result.json`, test predictions (checkpoints are gitignored) |
+| `legacy/` | the original scripts, logs and figures (row-split validation) |
+| `poster/` | LaTeX source of the poster |
+
+## Caveats
+
+* One dataset (CBIS-DDSM masses), one backbone, three seeds; differences of 1–2 points are ~4–8 test images.
+* The quantum layer is **simulated** (noise-free state vector); no quantum hardware is used. The original
+  paper's "quantum acceleration" and "error correction" are not reproduced.
+* The hybrid and control heads sit on a backbone already fine-tuned by the classical model, so they compare
+  heads on identical features.
